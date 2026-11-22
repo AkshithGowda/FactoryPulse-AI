@@ -1,0 +1,113 @@
+{
+  "data": "simulated, physics-inspired (see fp/simulate.py); not real plant data",
+  "sizes": {
+    "train_normal": 2000,
+    "calib_normal": 500,
+    "val": {
+      "normal": 900,
+      "fault": 360
+    },
+    "test": {
+      "normal": 1800,
+      "fault": 720
+    }
+  },
+  "fault_severity_range": [
+    0.15,
+    0.8
+  ],
+  "threshold_rule": "99th percentile of validation normal scores (target 1% false alarms)",
+  "chosen_fusion": "max",
+  "fusion_weights": {
+    "vibration": 7.09,
+    "acoustic": 6.0,
+    "visual": 6.63
+  },
+  "val_pr_auc_by_fusion": {
+    "mean": 0.966,
+    "max": 0.981,
+    "learned": 0.967
+  },
+  "test_results": {
+    "vibration only": {
+      "roc_auc": 0.751,
+      "pr_auc": 0.698,
+      "recall": 0.432,
+      "false_alarm_rate": 0.0067
+    },
+    "acoustic only": {
+      "roc_auc": 0.747,
+      "pr_auc": 0.697,
+      "recall": 0.443,
+      "false_alarm_rate": 0.0061
+    },
+    "visual only": {
+      "roc_auc": 0.669,
+      "pr_auc": 0.594,
+      "recall": 0.328,
+      "false_alarm_rate": 0.0089
+    },
+    "fusion (mean)": {
+      "roc_auc": 0.988,
+      "pr_auc": 0.971,
+      "recall": 0.772,
+      "false_alarm_rate": 0.0122
+    },
+    "fusion (max)": {
+      "roc_auc": 0.992,
+      "pr_auc": 0.985,
+      "recall": 0.887,
+      "false_alarm_rate": 0.0083
+    },
+    "fusion (learned)": {
+      "roc_auc": 0.988,
+      "pr_auc": 0.971,
+      "recall": 0.785,
+      "false_alarm_rate": 0.0106
+    }
+  },
+  "test_recall_by_fault": {
+    "bearing": {
+      "vibration": 0.82,
+      "acoustic": 0.78,
+      "visual": 0.01,
+      "fused": 0.84
+    },
+    "imbalance": {
+      "vibration": 0.87,
+      "acoustic": 0.0,
+      "visual": 0.0,
+      "fused": 0.67
+    },
+    "misalignment": {
+      "vibration": 0.88,
+      "acoustic": 0.84,
+      "visual": 0.0,
+      "fused": 0.89
+    },
+    "leak": {
+      "vibration": 0.01,
+      "acoustic": 0.99,
+      "visual": 0.01,
+      "fused": 0.99
+    },
+    "crack": {
+      "vibration": 0.02,
+      "acoustic": 0.03,
+      "visual": 1.0,
+      "fused": 0.99
+    },
+    "corrosion": {
+      "vibration": 0.01,
+      "acoustic": 0.02,
+      "visual": 0.95,
+      "fused": 0.94
+    }
+  },
+  "status_thresholds": {
+    "watch": 0.3664,
+    "warning": 0.6107,
+    "critical": 0.7695
+  },
+  "train_seconds": 13.9
+}
