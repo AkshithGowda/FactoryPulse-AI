@@ -1,0 +1,185 @@
+{
+  "dataset": "CWRU Bearing Data Center, 12 kHz drive-end accelerometer, SKF 6205 bearing",
+  "files": {
+    "97": {
+      "condition": "normal",
+      "fault_size_in": 0,
+      "load_hp": 0
+    },
+    "98": {
+      "condition": "normal",
+      "fault_size_in": 0,
+      "load_hp": 1
+    },
+    "99": {
+      "condition": "normal",
+      "fault_size_in": 0,
+      "load_hp": 2
+    },
+    "100": {
+      "condition": "normal",
+      "fault_size_in": 0,
+      "load_hp": 3
+    },
+    "105": {
+      "condition": "inner_race",
+      "fault_size_in": 0.007,
+      "load_hp": 0
+    },
+    "108": {
+      "condition": "inner_race",
+      "fault_size_in": 0.007,
+      "load_hp": 3
+    },
+    "209": {
+      "condition": "inner_race",
+      "fault_size_in": 0.021,
+      "load_hp": 0
+    },
+    "212": {
+      "condition": "inner_race",
+      "fault_size_in": 0.021,
+      "load_hp": 3
+    },
+    "118": {
+      "condition": "ball",
+      "fault_size_in": 0.007,
+      "load_hp": 0
+    },
+    "121": {
+      "condition": "ball",
+      "fault_size_in": 0.007,
+      "load_hp": 3
+    },
+    "222": {
+      "condition": "ball",
+      "fault_size_in": 0.021,
+      "load_hp": 0
+    },
+    "225": {
+      "condition": "ball",
+      "fault_size_in": 0.021,
+      "load_hp": 3
+    },
+    "130": {
+      "condition": "outer_race",
+      "fault_size_in": 0.007,
+      "load_hp": 0
+    },
+    "133": {
+      "condition": "outer_race",
+      "fault_size_in": 0.007,
+      "load_hp": 3
+    },
+    "234": {
+      "condition": "outer_race",
+      "fault_size_in": 0.021,
+      "load_hp": 0
+    },
+    "237": {
+      "condition": "outer_race",
+      "fault_size_in": 0.021,
+      "load_hp": 3
+    }
+  },
+  "split_rule": "normal recordings cut in time 60/20/20 (train/calibrate/test); fault windows test only",
+  "threshold_rule": "99th percentile of calibration normal scores",
+  "sample_rate_note": "all files treated as 12 kHz; shaft harmonics match 12 kHz best",
+  "caveat": "CWRU faults are seeded (machined); they are easier to detect than faults that develop in service",
+  "approaches": {
+    "A1_app_model_as_shipped": {
+      "description": "App's vibration model trained on simulated data, applied to real data unchanged",
+      "window": "1 s at 2 kHz (decimated)",
+      "test_windows": {
+        "normal": 28,
+        "fault": 120
+      },
+      "false_alarm_rate": 1.0,
+      "recall_all_faults": 1.0,
+      "roc_auc": 0.3717,
+      "pr_auc": 0.7874,
+      "recall_by_fault": {
+        "inner_race 0.007\"": 1.0,
+        "inner_race 0.021\"": 1.0,
+        "ball 0.007\"": 1.0,
+        "ball 0.021\"": 1.0,
+        "outer_race 0.007\"": 1.0,
+        "outer_race 0.021\"": 1.0
+      }
+    },
+    "A2_app_features_retrained": {
+      "description": "App's vibration features, model retrained on this motor's real normal data",
+      "window": "1 s at 2 kHz (decimated)",
+      "test_windows": {
+        "normal": 28,
+        "fault": 120
+      },
+      "false_alarm_rate": 0.1071,
+      "recall_all_faults": 1.0,
+      "roc_auc": 0.9997,
+      "pr_auc": 0.9999,
+      "recall_by_fault": {
+        "inner_race 0.007\"": 1.0,
+        "inner_race 0.021\"": 1.0,
+        "ball 0.007\"": 1.0,
+        "ball 0.021\"": 1.0,
+        "outer_race 0.007\"": 1.0,
+        "outer_race 0.021\"": 1.0
+      }
+    },
+    "B_adapted_features": {
+      "description": "Features adapted to real bearings (12 kHz, envelope at defect frequencies), trained on real normal data",
+      "window": "0.17 s at 12 kHz",
+      "test_windows": {
+        "normal": 164,
+        "fault": 709
+      },
+      "false_alarm_rate": 0.0305,
+      "recall_all_faults": 1.0,
+      "roc_auc": 0.9999,
+      "pr_auc": 1.0,
+      "recall_by_fault": {
+        "inner_race 0.007\"": 1.0,
+        "inner_race 0.021\"": 1.0,
+        "ball 0.007\"": 1.0,
+        "ball 0.021\"": 1.0,
+        "outer_race 0.007\"": 1.0,
+        "outer_race 0.021\"": 1.0
+      }
+    }
+  },
+  "robustness": {
+    "leave_one_load_out": {
+      "0 hp (file 97)": {
+        "false_alarm_rate_on_unseen_load": 0.37,
+        "faults_caught": 1.0
+      },
+      "1 hp (file 98)": {
+        "false_alarm_rate_on_unseen_load": 0.038,
+        "faults_caught": 1.0
+      },
+      "2 hp (file 99)": {
+        "false_alarm_rate_on_unseen_load": 0.021,
+        "faults_caught": 1.0
+      },
+      "3 hp (file 100)": {
+        "false_alarm_rate_on_unseen_load": 0.008,
+        "faults_caught": 1.0
+      }
+    },
+    "leave_one_load_out_note": "model trained on normal data from the other three loads only",
+    "single_feature_roc_auc": {
+      "rms": 1.0,
+      "peak": 1.0,
+      "crest": 0.897,
+      "kurtosis": 0.908,
+      "skew": 0.916
+    },
+    "single_feature_note": "RMS alone separates these faults perfectly: the dataset is easy, so 100% recall mostly reflects that"
+  },
+  "train_windows": {
+    "A": 84,
+    "B": 499
+  },
+  "seconds": 2.8
+}

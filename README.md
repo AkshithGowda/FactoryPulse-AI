@@ -1,58 +1,101 @@
-# FactoryPulse AI — prototype
+# FactoryPulse AI
 
-Team Alpha Seekers · RNS Institute of Technology · Visionet Talent Quest 2026 (Techthon)
+Team Alpha Seekers · RNS Institute of Technology, Bengaluru · Visionet Techthon 2026
 
-Multimodal machine-health monitor: **vibration + acoustic + visual** signals are each scored by their own
-anomaly detector, then fused into one health score, status, alert and suggested inspection.
+FactoryPulse AI watches machines through three signals (**vibration, sound and an inspection image**), scores each
+with its own anomaly model, combines them into one health score, explains what looks wrong, and links every alert
+to a work order, so the loop from detection to repair happens in one tool.
 
-## Run (Windows)
+## Run it
 
-Double-click `run.bat` (first run creates `.venv` and installs packages), or:
+Windows: double-click `run.bat`. The first run creates `.venv` and installs the packages.
+
+Any OS:
 
 ```
 pip install -r requirements.txt
 python app.py
 ```
 
-Open http://localhost:8000. A trained model is included; if `models/` is missing, `app.py` runs `train.py` first (~15 s).
+Open http://localhost:8000. A trained model is included; if `models/` is missing, `app.py` runs `train.py` first (about 15 s).
+Run `python demo_scenario.py` in a second terminal to put four machines into fault states for a demo.
 
-## Demo script (2 min)
+## What the app does
 
-1. Plant tab: 6 machines, all Healthy, health ~90-100.
-2. Select **Coolant Pump P-2** -> fault `bearing` -> **Inject fault**. It degrades slowly:
-   Healthy -> Watch -> Warning -> Critical. Watch the vibration spectrum (impacts in the bearing band) and the alert:
-   "Inspect bearing ...", with the top deviating features.
-3. Select **Hydraulic Press 2** -> `crack`: only the **visual** score rises; the inspection frame shows the crack.
-4. Select **Air Compressor C-1** -> `leak`: only the **acoustic** score rises (hiss above 2 kHz).
-5. **Acknowledge** an alert. **Repair / reset** -> machine recovers, alert auto-resolves.
-6. **Model validation** tab: single-signal vs fused detection on a held-out test set.
+| Page | What you can do |
+|---|---|
+| Operations | 3D plant view (illustrative), live health per machine, alerts with the signal, top deviations and a suggested check. Acknowledge, escalate, resolve, or turn an alert into a work order. Inject a demo fault and watch it develop |
+| Work orders | Board from open to in progress to done. Assign and reassign technicians, due dates, P1 and overdue flags. Completing a corrective order repairs the machine and the alert resolves itself |
+| Statistics | Production, OEE, quality and downtime by line, shift and machine, with filters, search, CSV export and a per-machine drill-down. **Production records are simulated** (no MES link) and labelled so in the app |
+| Model | Simulated test results and the real-data check on CWRU bearings |
 
 ## How it works
 
 | Stage | File | What |
 |---|---|---|
-| Data | `fp/simulate.py` | Physics-inspired simulator: 1 s vibration @2 kHz, 0.5 s audio @8 kHz, 64x64 inspection frame. 6 fault types, severity 0-1 |
-| Features | `fp/features.py` | Vibration: RMS, crest, kurtosis, 1x/2x/3x shaft amplitude, bearing band, envelope at BPFO. Acoustic: centroid, >2 kHz ratio, bands. Visual: dark-pixel fraction, line response, blob fraction, edges |
-| Detectors | `fp/models.py` | One IsolationForest per modality, trained on **normal data only**; scores calibrated so 0.5 = 99th percentile of normal |
-| Fusion | `fp/models.py` | mean / max / learned (logistic regression); rule picked on validation PR-AUC |
-| Offline pipeline | `train.py` | train (normal) / calibrate (normal) / validate / test splits with separate seeds; test scored once |
-| Live engine | `fp/engine.py` | 1 s tick per machine, smoothed fused score -> health 0-100 -> status, alerts in SQLite, rule-based suggestions |
-| API | `app.py` | FastAPI: `/api/machines`, `/api/machines/{id}`, `/inject`, `/reset`, `/api/alerts`, `/ack`, `/api/evaluation`, `/api/health` |
-| UI | `static/` | Dashboard (no build step) |
-| Tests | `tests/` | `python -m pytest -q` (8 tests) |
+| Signals | `fp/simulate.py` | Physics-inspired simulator: 1 s vibration at 2 kHz, 0.5 s sound at 8 kHz, 64 × 64 image. Six fault types, severity 0 to 1 |
+| Features | `fp/features.py` | Vibration: RMS, crest, kurtosis, shaft harmonics, bearing band, envelope. Sound: spectral centroid, energy above 2 kHz, bands. Image: dark-pixel fraction, line response, blob fraction |
+| Detectors | `fp/models.py` | One Isolation Forest per signal, trained on **normal data only**. Scores calibrated so 0.5 = 99th percentile of normal |
+| Fusion | `fp/models.py` | Mean, max or learned rule, picked on validation PR-AUC (max won) |
+| Training | `train.py` | Train and calibrate on normal data; validate and test on separate sets. The test set is never used to train or tune |
+| Live engine | `fp/engine.py` | 1 s cycle per machine: smoothed score, health 0 to 100, status, alerts, rule-based advice, work orders, activity log (SQLite) |
+| API | `app.py` | FastAPI REST endpoints for machines, alerts, work orders, team, events, statistics and evaluation |
+| Dashboard | `static/` | Plain JavaScript, SVG charts, Three.js (vendored, works offline) |
+| Real-data check | `validation/` | CWRU bearing download and evaluation |
 
-## Results (held-out simulated test set: 1,800 normal + 720 faulty windows, mild-moderate faults)
+Health bands: 85 and above healthy, 60 to 85 watch, 35 to 60 warning, below 35 critical.
 
-| Detector | PR-AUC | Recall | False alarms |
+## Results
+
+### Simulated data (held out: 1,800 normal and 720 faulty windows)
+
+| Detector | PR-AUC | Faults caught | False alarms |
 |---|---|---|---|
 | Vibration only | 0.698 | 43.2% | 0.67% |
-| Acoustic only | 0.697 | 44.3% | 0.61% |
-| Visual only | 0.594 | 32.8% | 0.89% |
-| **Fusion (max), chosen** | **0.985** | **88.7%** | **0.83%** |
+| Sound only | 0.697 | 44.3% | 0.61% |
+| Image only | 0.594 | 32.8% | 0.89% |
+| **Fusion (max)** | **0.985** | **88.7%** | **0.83%** |
 
-Threshold for every row: 99th percentile of normal validation scores. Full numbers: `reports/evaluation.json`.
+We designed each simulated fault to show in one or two signals, so a fusion gain is expected here.
+Fusion catches fewer imbalance faults than vibration alone (67% against 87%). Full numbers: `reports/evaluation.json`.
 
-**Honest limits.** Data is simulated, and each fault was designed to show in one or two modalities, so fusion
-helping here is expected; it must be re-tested on real data (e.g. CWRU bearings, MIMII sounds, MVTec images,
-or plant sensors). Fusion costs some recall on imbalance (87% vibration-only vs 67% fused). Suggestions are
-rule-based decision support, not a diagnosis.
+### Real data: CWRU bearings (vibration only)
+
+```
+python validation/download_cwru.py   # about 70 MB, Case Western Reserve University Bearing Data Center
+python validation/cwru_eval.py       # writes reports/cwru_evaluation.json
+```
+
+Normal recordings are split in time (60% train, 20% threshold, 20% test). Fault windows are test only.
+
+| Approach | Faults caught | False alarms | Test windows |
+|---|---|---|---|
+| Simulation-trained model, unchanged | 100% | **100%** | 28 normal + 120 fault |
+| App features, retrained on real normal data | 100% | 10.7% | 28 + 120 |
+| **Adapted bearing features** | **100%** | **3.0%** | 164 + 709 |
+
+What it taught us:
+
+- **Retrain on each machine.** The simulation-trained model flagged every real window, normal ones included.
+- **Cover every operating load.** Trained without the 0 hp recording, the model raised 37% false alarms on it (1 to 4% for other loads).
+- **CWRU is easy.** RMS alone separates these seeded faults perfectly, so 100% caught is not proof for faults that develop slowly in service.
+
+## Limits
+
+- Live signals and production records are simulated. Only the vibration model has been checked on real data.
+- No login yet: run it on a trusted computer. Add login, roles, HTTPS and an audit log before any pilot.
+- Advice comes from rules, not an LLM. AI agents (triage, planner, reviewer) are planned, not built.
+- The 3D models are illustrative, not scans of real machines.
+
+## Tests
+
+```
+python -m pytest -q
+```
+
+12 tests: simulator, features, detectors, health bands, API, alert to work order to repair loop, statistics, real-data features.
+
+## Credits
+
+NumPy, SciPy, scikit-learn, FastAPI, Uvicorn, Three.js, Inter and JetBrains Mono fonts (licences in `static/vendor/`),
+CWRU Bearing Data Center data. Built with AI coding assistance (Claude).

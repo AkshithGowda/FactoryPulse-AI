@@ -150,6 +150,14 @@
       <svg id="evalBars" class="chart" viewBox="0 0 760 210"></svg>
       <p class="muted small" id="evalFoot"></p>
     </section>
+    <section class="panel hud" id="cwruPanel">
+      <div class="ph"><div><span class="eyebrow">REAL DATA</span><h2>Vibration check on the CWRU bearing dataset</h2></div><span class="muted small" id="cwruNote"></span></div>
+      <div class="evalgrid">
+        <div><div class="ct">Held-out test · threshold = 99th percentile of normal calibration scores</div><table id="cwruTable" class="tbl"></table></div>
+        <div><div class="ct">Normal data at a load the model never saw</div><table id="cwruLoad" class="tbl"></table></div>
+      </div>
+      <div class="cwru-lessons" id="cwruLessons"></div>
+    </section>
   </main>
 
   <main id="statsView" hidden></main>

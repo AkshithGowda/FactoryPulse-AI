@@ -325,7 +325,25 @@ async function renderEval() {
     const h = v.pr_auc * (H - 50), c = k === best ? "url(#eb)" : k.startsWith("fusion") ? "#14B8A6" : "#3A4762";
     return `<rect x="${i * bw + 16}" y="${H - 28 - h}" width="${bw - 32}" height="${h}" rx="6" fill="${c}"/><text x="${i * bw + bw / 2}" y="${H - 34 - h}" fill="#fff" font-size="13" font-family="JB Mono, monospace" text-anchor="middle">${v.pr_auc.toFixed(2)}</text><text x="${i * bw + bw / 2}" y="${H - 10}" fill="#B6C2D6" font-size="12" text-anchor="middle">${k}</text>`;
   }).join("");
-  $("#evalFoot").textContent = `Data: ${r.data}. Fault severity ${r.fault_severity_range.join("–")}. Detectors trained on normal data only; fusion rule picked on validation PR-AUC; test set scored once.`;
+  renderCwru();
+  $("#evalFoot").textContent = `Data: ${r.data}. Fault severity ${r.fault_severity_range.join("–")}. Detectors trained on normal data only; fusion rule picked on validation PR-AUC; the test set was never used for training or tuning.`;
+}
+
+async function renderCwru() {
+  let r;
+  try { r = await api("/api/evaluation/cwru"); } catch { return; }
+  if (!r.approaches) { $("#cwruNote").textContent = "Not run yet: python validation/download_cwru.py, then python validation/cwru_eval.py"; return; }
+  const A = r.approaches, pct = (v, d = 1) => `${(v * 100).toFixed(d)}%`;
+  const names = { A1_app_model_as_shipped: "Simulation-trained model, unchanged", A2_app_features_retrained: "App features, retrained on real normal data", B_adapted_features: "Adapted bearing features (best)" };
+  $("#cwruNote").textContent = "12 kHz drive-end accelerometer · seeded inner-race, ball and outer-race faults";
+  $("#cwruTable").innerHTML = `<thead><tr><th>Approach</th><th class="num">Faults caught</th><th class="num">False alarms</th><th class="num">Test windows</th></tr></thead><tbody>` +
+    Object.entries(A).map(([k, v]) => `<tr class="${k.startsWith("B_") ? "best" : ""}"><td>${names[k] || k}</td><td class="num">${pct(v.recall_all_faults)}</td><td class="num" style="${v.false_alarm_rate > 0.05 ? "color:#F97316" : ""}">${pct(v.false_alarm_rate)}</td><td class="num">${v.test_windows.normal} + ${v.test_windows.fault}</td></tr>`).join("") + "</tbody>";
+  $("#cwruLoad").innerHTML = `<thead><tr><th>Held-out load</th><th class="num">False alarms</th><th class="num">Faults caught</th></tr></thead><tbody>` +
+    Object.entries(r.robustness.leave_one_load_out).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num" style="${v.false_alarm_rate_on_unseen_load > 0.05 ? "color:#F97316" : ""}">${pct(v.false_alarm_rate_on_unseen_load)}</td><td class="num">${pct(v.faults_caught, 0)}</td></tr>`).join("") + "</tbody>";
+  $("#cwruLessons").innerHTML = `<div class="ct" style="margin-top:14px">What real data taught us</div><ul class="lessons">
+    <li><b>Retrain on each machine.</b> The simulation-trained model flagged every real window, normal ones included.</li>
+    <li><b>Cover every operating load.</b> Normal data from an unseen load (0 hp) raised ${pct(r.robustness.leave_one_load_out["0 hp (file 97)"].false_alarm_rate_on_unseen_load, 0)} false alarms.</li>
+    <li><b>This dataset is easy.</b> Vibration level (RMS) alone separates these seeded faults, so 100% caught is not proof for faults that develop slowly in service.</li></ul>`;
 }
 
 // ------------------------------------------------------------------ refresh loop

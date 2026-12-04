@@ -309,3 +309,7 @@ svg text { font-family: Inter, "Segoe UI", sans-serif; }
   .toasts { left: 16px; right: 16px; bottom: 76px; }
 }
 @media (max-width: 760px) { .twin-tag .n { display: none; } }
+
+#cwruPanel { margin-top: 0; }
+.lessons { margin: 0; padding-left: 18px; color: var(--soft); font-size: 13.5px; line-height: 1.7; }
+.lessons b { color: var(--text); }

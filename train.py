@@ -7,7 +7,7 @@ Splits (all independent random seeds):
   train  : normal only           -> fit detectors
   calib  : normal only           -> calibrate scores
   val    : normal + mild faults  -> fit fusion, pick fusion rule, set alert threshold
-  test   : normal + mild faults  -> scored ONCE, numbers reported
+  test   : normal + mild faults  -> held out: never used to train or tune; reported numbers
 """
 from __future__ import annotations
 

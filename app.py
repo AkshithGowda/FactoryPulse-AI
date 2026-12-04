@@ -218,6 +218,12 @@ def events(limit: int = 40):
     return plant().store.query("SELECT * FROM events ORDER BY id DESC LIMIT ?", (min(limit, 200),))
 
 
+@app.get("/api/evaluation/cwru")
+def evaluation_cwru():
+    f = ROOT / "reports" / "cwru_evaluation.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
 @app.get("/api/evaluation")
 def evaluation():
     return json.loads(REPORT.read_text()) if REPORT.exists() else {}
