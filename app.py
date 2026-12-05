@@ -14,12 +14,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import joblib
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from fp.engine import Plant
+from fp.auth import COOKIE, SESSION_TTL, Auth, allowed
+from fp.engine import ACTOR, Plant
 from fp import production as prod
 from fp.simulate import FAULTS
 
@@ -48,6 +49,9 @@ async def lifespan(app):
     plant.start()
     STATE["plant"] = plant
     STATE["prod"] = prod.ProductionSource(plant.machines)
+    users = ROOT / "users.json"   # your own accounts; falls back to the demo accounts in users.example.json
+    STATE["auth"] = Auth(Path(os.environ.get("FP_USERS_DB", ROOT / "data" / "users.db")),
+                         users if users.exists() else ROOT / "users.example.json")
     yield
     plant.stop()
 
@@ -57,6 +61,66 @@ app = FastAPI(title="FactoryPulse AI", version="0.1", lifespan=lifespan)
 
 def plant() -> Plant:
     return STATE["plant"]
+
+
+# ------------------------------------------------------------ login and roles
+PUBLIC_API = {"/api/auth/login"}
+
+
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    request.state.user = STATE["auth"].user_for(request.cookies.get(COOKIE)) if "auth" in STATE else None
+    if request.url.path.startswith("/api/") and request.url.path not in PUBLIC_API and not request.state.user:
+        return JSONResponse({"detail": "Please sign in"}, status_code=401)
+    return await call_next(request)
+
+
+def need(request: Request, role: str):
+    """Allow the action for this role or above, and record who did it in the activity log."""
+    user = request.state.user
+    if not allowed(user, role):
+        raise HTTPException(403, f"Your role ({user['role_label'] if user else 'none'}) cannot do this")
+    ACTOR.set(user["name"])
+    return user
+
+
+class LoginIn(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/auth/login")
+def login(body: LoginIn, request: Request, response: Response):
+    try:
+        res = STATE["auth"].login(body.username, body.password, request.client.host if request.client else "")
+    except PermissionError as e:
+        raise HTTPException(429, str(e))
+    if not res:
+        raise HTTPException(401, "Wrong username or password")
+    token, user = res
+    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=SESSION_TTL, path="/",
+                        secure=os.environ.get("FP_HTTPS") == "1")
+    ACTOR.set(user["name"]); plant().log("login", None, "Signed in")
+    return user
+
+
+@app.post("/api/auth/logout")
+def logout(request: Request, response: Response):
+    ACTOR.set(request.state.user["name"]); plant().log("login", None, "Signed out")
+    STATE["auth"].logout(request.cookies.get(COOKIE))
+    response.delete_cookie(COOKIE, path="/")
+    return {"ok": True}
+
+
+@app.get("/api/auth/me")
+def me(request: Request):
+    return request.state.user
+
+
+@app.get("/api/users")
+def users(request: Request):
+    need(request, "admin")
+    return STATE["auth"].users()
 
 
 class Inject(BaseModel):
@@ -85,7 +149,8 @@ def machine(mid: str):
 
 
 @app.post("/api/machines/{mid}/inject")
-def inject(mid: str, body: Inject):
+def inject(mid: str, body: Inject, request: Request):
+    need(request, "engineer")
     if mid not in plant().machines:
         raise HTTPException(404, "unknown machine")
     try:
@@ -96,7 +161,8 @@ def inject(mid: str, body: Inject):
 
 
 @app.post("/api/machines/{mid}/reset")
-def reset(mid: str):
+def reset(mid: str, request: Request):
+    need(request, "engineer")
     if mid not in plant().machines:
         raise HTTPException(404, "unknown machine")
     plant().reset(mid)
@@ -125,17 +191,20 @@ def _alert_action(fn, aid):
 
 
 @app.post("/api/alerts/{aid}/ack")
-def ack(aid: int):
+def ack(aid: int, request: Request):
+    need(request, "technician")
     return _alert_action(plant().ack, aid)
 
 
 @app.post("/api/alerts/{aid}/resolve")
-def resolve(aid: int):
+def resolve(aid: int, request: Request):
+    need(request, "engineer")
     return _alert_action(lambda a: plant().ack(a, "resolved"), aid)
 
 
 @app.post("/api/alerts/{aid}/escalate")
-def escalate(aid: int):
+def escalate(aid: int, request: Request):
+    need(request, "engineer")
     return _alert_action(plant().escalate, aid)
 
 
@@ -171,7 +240,8 @@ def workorders(status: str | None = None, machine: str | None = None):
 
 
 @app.post("/api/workorders")
-def create_workorder(body: WorkOrderIn):
+def create_workorder(body: WorkOrderIn, request: Request):
+    need(request, "technician")
     if body.machine_id not in plant().machines:
         raise HTTPException(404, "unknown machine")
     if body.kind not in ("corrective", "preventive", "inspection"):
@@ -188,7 +258,8 @@ def create_workorder(body: WorkOrderIn):
 
 
 @app.post("/api/workorders/{wid}/status")
-def wo_status(wid: int, body: WOStatus):
+def wo_status(wid: int, body: WOStatus, request: Request):
+    need(request, "technician")
     if body.status not in ("open", "in_progress", "done", "cancelled"):
         raise HTTPException(400, "bad status")
     try:
@@ -203,7 +274,8 @@ class WOAssign(BaseModel):
 
 
 @app.post("/api/workorders/{wid}/assign")
-def wo_assign(wid: int, body: WOAssign):
+def wo_assign(wid: int, body: WOAssign, request: Request):
+    need(request, "engineer")
     if body.assignee not in {t["name"] for t in TEAM}:
         raise HTTPException(400, "unknown assignee")
     try:
@@ -299,8 +371,17 @@ app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
 @app.get("/")
-def index():
+def index(request: Request):
+    if not request.state.user:
+        return RedirectResponse("/login", status_code=303)
     return FileResponse(ROOT / "static" / "index.html")
+
+
+@app.get("/login")
+def login_page(request: Request):
+    if request.state.user:
+        return RedirectResponse("/", status_code=303)
+    return FileResponse(ROOT / "static" / "login.html")
 
 
 if __name__ == "__main__":

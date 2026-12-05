@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · FactoryPulse AI</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .login-wrap { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
+  .login-side { padding: 56px 64px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 650; font-size: 17px; }
+  .login-side h2 { font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; margin: 0 0 14px; max-width: 520px; }
+  .login-side h2 span { background: linear-gradient(90deg, #22D3EE, #3B82F6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .login-side p { color: var(--soft); font-size: 15px; max-width: 470px; margin: 0; }
+  .pills { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; }
+  .pills .chip { height: 30px; }
+  .foot { color: var(--muted); font-size: 12px; }
+  .login-main { display: grid; place-items: center; padding: 40px; }
+  .card { width: min(400px, 100%); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 18px; padding: 32px; backdrop-filter: blur(14px); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .card h1 { font-size: 22px; margin-bottom: 4px; }
+  .card .sub { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+  label { display: block; font-size: 12px; color: var(--soft); margin: 14px 0 6px; font-weight: 550; }
+  input { width: 100%; height: 42px; padding: 0 13px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(5,8,15,.6); color: var(--text); font: inherit; font-size: 14px; }
+  input:focus { outline: none; border-color: var(--cyan); box-shadow: var(--glow); }
+  .pw { position: relative; }
+  .pw button { position: absolute; right: 6px; top: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; }
+  .pw button:hover { color: var(--text); }
+  .card .btn.primary { width: 100%; height: 44px; justify-content: center; margin-top: 22px; font-size: 14px; }
+  .err { display: none; margin-top: 14px; padding: 10px 12px; border-radius: 9px; border: 1px solid rgba(244,63,94,.45); background: rgba(244,63,94,.08); color: #fecdd3; font-size: 13px; }
+  .err.on { display: block; }
+  .roles { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .roles b { color: var(--soft); font-weight: 600; }
+  @media (max-width: 860px) { .login-wrap { grid-template-columns: 1fr; } .login-side { display: none; } }
+</style>
+</head>
+<body>
+<div class="bgfx" aria-hidden="true"></div>
+<div class="login-wrap">
+  <section class="login-side">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#3B82F6"/></linearGradient></defs><rect x="2" y="2" width="36" height="36" rx="10" fill="none" stroke="url(#lg)" stroke-width="2"/><polyline points="8,21 14,21 17,13 22,28 25,18 27,21 32,21" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      FactoryPulse AI
+    </div>
+    <div>
+      <h2>Predict failures <span>before they stop the line.</span></h2>
+      <p>Vibration, sound and images fused into one health score, with every warning turned into a tracked repair.</p>
+      <div class="pills"><span class="chip"><i class="dot live"></i>Plant 01 · Bengaluru</span><span class="chip">6 machines monitored</span></div>
+    </div>
+    <div class="foot">Team Alpha Seekers · RNS Institute of Technology</div>
+  </section>
+  <main class="login-main">
+    <form class="card" id="f" autocomplete="on" novalidate>
+      <h1>Sign in</h1>
+      <div class="sub">Use your plant account to continue.</div>
+      <label for="u">Username</label>
+      <input id="u" name="username" autocomplete="username" required autofocus>
+      <label for="p">Password</label>
+      <div class="pw"><input id="p" name="password" type="password" autocomplete="current-password" required><button type="button" id="show" aria-label="Show password">Show</button></div>
+      <button class="btn primary" id="go" type="submit">Sign in</button>
+      <div class="err" id="err" role="alert"></div>
+      <div class="roles"><b>Roles:</b> Viewer sees everything · Technician acknowledges alerts and updates work orders · Engineer also assigns, escalates and runs demo faults · Admin manages all.</div>
+    </form>
+  </main>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+$("#show").onclick = () => { const p = $("#p"); const on = p.type === "password"; p.type = on ? "text" : "password"; $("#show").textContent = on ? "Hide" : "Show"; };
+$("#f").onsubmit = async (e) => {
+  e.preventDefault();
+  const err = $("#err"); err.classList.remove("on");
+  if (!$("#u").value.trim() || !$("#p").value) { err.textContent = "Enter your username and password."; err.classList.add("on"); return; }
+  $("#go").disabled = true; $("#go").textContent = "Signing in…";
+  try {
+    const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: $("#u").value, password: $("#p").value }) });
+    if (!r.ok) { let m = "Sign-in failed"; try { m = (await r.json()).detail || m; } catch {} throw new Error(m); }
+    const next = new URLSearchParams(location.search).get("next");
+    location.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+  } catch (ex) {
+    err.textContent = ex.message === "Failed to fetch" ? "Server not reachable. Is app.py running?" : ex.message; err.classList.add("on");
+    $("#p").value = ""; $("#p").focus();
+  } finally { $("#go").disabled = false; $("#go").textContent = "Sign in"; }
+};
+</script>
+</body>
+</html>

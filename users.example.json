@@ -1,0 +1,6 @@
+[
+  {"username": "admin", "name": "Plant Admin", "role": "admin", "password": "Admin@FP2026"},
+  {"username": "engineer", "name": "M. Nair", "role": "engineer", "password": "Engineer@FP2026"},
+  {"username": "technician", "name": "R. Kumar", "role": "technician", "password": "Tech@FP2026"},
+  {"username": "viewer", "name": "Plant Manager", "role": "viewer", "password": "Viewer@FP2026"}
+]

@@ -20,6 +20,21 @@ python app.py
 Open http://localhost:8000. A trained model is included; if `models/` is missing, `app.py` runs `train.py` first (about 15 s).
 Run `python demo_scenario.py` in a second terminal to put four machines into fault states for a demo.
 
+### Sign in
+
+The app opens on a sign-in page. On first start it creates accounts from `users.json` if that file exists, otherwise from the demo accounts in `users.example.json` (usernames and passwords are listed there). Users are stored in `data/users.db` with salted PBKDF2 password hashes.
+
+| Role | Can do |
+|---|---|
+| Viewer | See every page, change nothing |
+| Technician | Acknowledge alerts, create work orders, move work orders through the board |
+| Engineer | Everything a technician can, plus assign, escalate, resolve and run demo faults |
+| Admin | Everything, plus the user list (`/api/users`) |
+
+The server checks the role on every action, and the buttons a role cannot use are hidden. Every action in the activity log shows who did it. Five wrong passwords in five minutes lock that username out for five minutes. Sessions last 12 hours of inactivity and end when the server restarts.
+
+To use your own accounts: copy `users.example.json` to `users.json` (git ignores it), edit names, roles and passwords (at least 8 characters), delete `data/users.db` and restart. Set `FP_HTTPS=1` when serving over HTTPS so the session cookie is marked secure.
+
 ## What the app does
 
 | Page | What you can do |
@@ -83,7 +98,7 @@ What it taught us:
 ## Limits
 
 - Live signals and production records are simulated. Only the vibration model has been checked on real data.
-- No login yet: run it on a trusted computer. Add login, roles, HTTPS and an audit log before any pilot.
+- Login and roles are basic: no password reset, user admin page or single sign-on, and sessions are kept in memory. Add HTTPS, SSO and a tamper-proof audit log before any pilot.
 - Advice comes from rules, not an LLM. AI agents (triage, planner, reviewer) are planned, not built.
 - The 3D models are illustrative, not scans of real machines.
 
@@ -93,7 +108,7 @@ What it taught us:
 python -m pytest -q
 ```
 
-12 tests: simulator, features, detectors, health bands, API, alert to work order to repair loop, statistics, real-data features.
+15 tests: simulator, features, detectors, health bands, API, alert to work order to repair loop, statistics, real-data features, login, roles and lockout.
 
 ## Credits
 

@@ -25,6 +25,8 @@ def test_adapted_features_shape_and_impacts():
 
 def test_cwru_endpoint_ok():
     import app as server
+    from conftest import login
     with TestClient(server.app) as c:
+        login(c)
         r = c.get("/api/evaluation/cwru")
         assert r.status_code == 200

@@ -313,3 +313,15 @@ svg text { font-family: Inter, "Segoe UI", sans-serif; }
 #cwruPanel { margin-top: 0; }
 .lessons { margin: 0; padding-left: 18px; color: var(--soft); font-size: 13.5px; line-height: 1.7; }
 .lessons b { color: var(--text); }
+
+/* signed-in user + role-based controls (the server enforces the same rules) */
+.userbox { display: inline-flex; align-items: center; gap: 9px; height: 38px; padding: 0 4px 0 4px; border: 1px solid var(--line); border-radius: 999px; background: rgba(17,27,48,.6); }
+.userbox .avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 11px Inter, sans-serif; color: #031018; background: linear-gradient(135deg, #22D3EE, #3B82F6); }
+.userbox .uinfo { display: flex; flex-direction: column; line-height: 1.1; padding-right: 2px; }
+.userbox .uinfo b { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.userbox .uinfo small { font-size: 10.5px; color: var(--muted); }
+.iconbtn { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.iconbtn:hover { color: var(--red); background: rgba(244,63,94,.1); }
+body[data-role="viewer"] :is([data-a], [data-st], [data-assign], #newWoBtn, #actWo, .demo, #woNew) { display: none !important; }
+body[data-role="technician"] :is(.demo, [data-a="esc"], [data-a="res"], [data-assign]) { display: none !important; }
+@media (max-width: 1100px) { .userbox .uinfo { display: none; } }

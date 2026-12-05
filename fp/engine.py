@@ -1,6 +1,7 @@
 """Live plant engine: streams simulated windows, scores them, raises alerts."""
 from __future__ import annotations
 
+import contextvars
 import sqlite3
 import threading
 import time
@@ -9,6 +10,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+
+# who is acting (set per request by the API); background scoring has no actor
+ACTOR: contextvars.ContextVar[str | None] = contextvars.ContextVar("actor", default=None)
 
 from .features import MODALITIES, extract
 from .models import FactoryPulseModel
@@ -141,6 +145,9 @@ class Plant:
 
     # ---- control -------------------------------------------------------
     def log(self, kind, mid, text):
+        who = ACTOR.get()
+        if who:
+            text = f"{text} · by {who}"
         self.store.exec("INSERT INTO events(ts,kind,machine_id,text) VALUES(?,?,?,?)", (time.time(), kind, mid, text))
 
     def inject(self, mid, fault, severity=0.1, rate=0.02):

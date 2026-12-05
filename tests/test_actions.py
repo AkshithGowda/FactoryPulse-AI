@@ -8,10 +8,12 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["FP_DB"] = os.path.join(tempfile.mkdtemp(), "actions.db")
 import app as server  # noqa: E402
+from conftest import login  # noqa: E402
 
 
 def test_alert_to_work_order_to_repair():
     with TestClient(server.app) as c:
+        login(c)
         p = server.STATE["plant"]
         p.inject("M3", "leak", 1.0, 0)
         for _ in range(6):

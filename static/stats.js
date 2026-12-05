@@ -35,6 +35,7 @@ function bucketLabel(b, grain, long = false) {
 async function api(path, params = {}) {
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null));
   const r = await fetch(`${path}?${qs}`);
+  if (r.status === 401) { location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`); throw new Error("Please sign in"); }
   if (!r.ok) { let m = `${r.status}`; try { m = (await r.json()).detail || m; } catch { /* keep */ } throw new Error(m); }
   return r.json();
 }

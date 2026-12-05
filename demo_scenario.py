@@ -1,15 +1,29 @@
 """Puts the running prototype into a demo state (run while app.py is running)."""
+import http.cookiejar
 import json
 import time
 import urllib.request
+from pathlib import Path
 
+ROOT = Path(__file__).parent
 BASE = "http://localhost:8000/api/machines"
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+
+def call(url, body=None):
+    req = urllib.request.Request(url, data=json.dumps(body or {}).encode(),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    return OPENER.open(req).read()
 
 
 def post(path, body=None):
-    req = urllib.request.Request(BASE + path, data=json.dumps(body or {}).encode(),
-                                 headers={"Content-Type": "application/json"}, method="POST")
-    urllib.request.urlopen(req).read()
+    call(BASE + path, body)
+
+
+# sign in as an engineer (demo faults need that role); uses users.json if you created one
+users = json.loads(((ROOT / "users.json") if (ROOT / "users.json").exists() else ROOT / "users.example.json").read_text())
+eng = next(u for u in users if u["role"] in ("engineer", "admin"))
+call("http://localhost:8000/api/auth/login", {"username": eng["username"], "password": eng["password"]})
 
 
 for m in ["M1", "M2", "M3", "M4", "M5", "M6"]:

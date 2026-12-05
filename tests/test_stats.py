@@ -8,10 +8,12 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["FP_DB"] = os.path.join(tempfile.mkdtemp(), "stats.db")
 import app as server  # noqa: E402
+from conftest import login  # noqa: E402
 
 
 def test_stats_endpoints():
     with TestClient(server.app) as c:
+        login(c)
         server.STATE["plant"].step()
         meta = c.get("/api/stats/meta").json()
         assert meta["source"] == "simulated" and meta["lines"]

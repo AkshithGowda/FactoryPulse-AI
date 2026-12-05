@@ -13,6 +13,7 @@ const S = { selected: qs.get("m") || "M2", view: "plant", machines: [], alerts: 
 // ------------------------------------------------------------------ utils
 async function api(url, opts) {
   const r = await fetch(url, opts);
+  if (r.status === 401) { location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`); throw new Error("Please sign in"); }
   if (!r.ok) { let m = `Request failed (${r.status})`; try { m = (await r.json()).detail || m; } catch { /* keep */ } throw new Error(m); }
   return r.json();
 }
@@ -368,7 +369,14 @@ async function loop() {
   setTimeout(loop, 1000);
 }
 
+$("#logoutBtn").onclick = async () => { try { await post("/api/auth/logout"); } finally { location.replace("/login"); } };
 (async () => {
+  try {
+    const u = await api("/api/auth/me"); S.user = u;
+    document.body.dataset.role = u.role;
+    $("#uAv").textContent = u.name.split(/[\s.]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+    $("#uName").textContent = u.name; $("#uRole").textContent = u.role_label; $("#userBox").title = `Signed in as ${u.username}`;
+  } catch { return; }
   try {
     const [h, team, ms] = await Promise.all([api("/api/health"), api("/api/team"), api("/api/machines")]);
     S.health = h; S.team = team;
