@@ -1,10 +1,10 @@
 // FactoryPulse AI · operations console (live monitor, alerts, work orders, model page)
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const COL = { vibration: "#22D3EE", acoustic: "#A78BFA", visual: "#F472B6" };
+const COL = { vibration: "#22D3EE", acoustic: "#60A5FA", visual: "#F472B6" };
 const LABEL = { vibration: "Vibration", acoustic: "Acoustic", visual: "Visual" };
 const STATUS_COL = { Healthy: "#14B8A6", Watch: "#F59E0B", Warning: "#F97316", Critical: "#F43F5E" };
-const KIND_COL = { alert: "#F97316", escalated: "#F43F5E", acknowledged: "#22D3EE", resolved: "#22C55E", work_order: "#8B5CF6", repair: "#22C55E", demo: "#F59E0B" };
+const KIND_COL = { alert: "#F97316", escalated: "#F43F5E", acknowledged: "#22D3EE", resolved: "#22C55E", work_order: "#3B82F6", repair: "#22C55E", demo: "#F59E0B" };
 const VIEW_TITLE = { plant: "Operations", wo: "Work orders", stats: "Factory statistics", model: "Model validation" };
 const qs = new URLSearchParams(location.search);
 
@@ -96,7 +96,7 @@ function renderKpis() {
     { l: "At risk", v: c("Watch") + c("Warning"), s: `${c("Watch")} watch · ${c("Warning")} warning`, a: STATUS_COL.Warning },
     { l: "Critical", v: c("Critical"), s: c("Critical") ? "action required" : "none", a: STATUS_COL.Critical },
     { l: "Open alerts", v: openA, s: `${S.alerts.filter((a) => a.escalated && a.state !== "resolved").length} escalated`, a: "#22D3EE", click: "alerts" },
-    { l: "Open work orders", v: openW, s: `${p1} urgent (P1)`, a: "#8B5CF6", click: "wo" },
+    { l: "Open work orders", v: openW, s: `${p1} urgent (P1)`, a: "#3B82F6", click: "wo" },
   ];
   $("#kpis").innerHTML = tiles.map((t) => `<div class="tile ${t.click ? "clickable" : ""}" style="--accent:${t.a}" ${t.click ? `data-go="${t.click}" tabindex="0" role="button"` : ""}>
     ${t.g || ""}<div><div class="l">${t.l}</div><div class="v" style="color:${t.g ? "#fff" : t.a}">${t.v}</div><div class="s">${t.s}</div></div></div>`).join("");
@@ -181,8 +181,8 @@ function renderVSpec(s, shaft) {
 function renderASpec(s) {
   const W = 400, H = 130, lo = Math.min(...s), hi = Math.max(...s) + 0.3;
   const pts = s.map((v, i) => `${(i / (s.length - 1)) * W},${H - 2 - ((v - lo) / (hi - lo)) * (H - 12)}`).join(" ");
-  $("#aspec").innerHTML = `<rect x="${W / 2}" y="0" width="${W / 2}" height="${H}" fill="#A78BFA" opacity=".06"/><text x="${W / 2 + 4}" y="12" fill="#7A88A3" font-size="10">&gt; 2 kHz (leak hiss)</text>` +
-    `<polyline points="0,${H - 2} ${pts} ${W},${H - 2}" fill="rgba(167,139,250,.16)" stroke="${COL.acoustic}" stroke-width="1.2"/>`;
+  $("#aspec").innerHTML = `<rect x="${W / 2}" y="0" width="${W / 2}" height="${H}" fill="#60A5FA" opacity=".06"/><text x="${W / 2 + 4}" y="12" fill="#7A88A3" font-size="10">&gt; 2 kHz (leak hiss)</text>` +
+    `<polyline points="0,${H - 2} ${pts} ${W},${H - 2}" fill="rgba(96,165,250,.16)" stroke="${COL.acoustic}" stroke-width="1.2"/>`;
 }
 function renderImage(img) {
   const ctx = $("#img").getContext("2d"), d = ctx.createImageData(64, 64);
@@ -247,7 +247,7 @@ function renderBoard() {
     { l: "Urgent (P1)", v: all.filter((w) => w.priority === "P1" && live(w)).length, a: "#F43F5E", s: "open or in progress" },
     { l: "Overdue", v: all.filter((w) => w.due && w.due < today() && live(w)).length, a: "#F97316", s: "past due date" },
     { l: "Completed", v: all.filter((w) => w.status === "done").length, a: "#22C55E", s: "since server start" },
-    { l: "Technicians", v: S.team.length, a: "#8B5CF6", s: "demo roster" },
+    { l: "Technicians", v: S.team.length, a: "#3B82F6", s: "demo roster" },
   ];
   $("#woKpis").innerHTML = tiles.map((t) => `<div class="tile" style="--accent:${t.a}"><div><div class="l">${t.l}</div><div class="v" style="color:${t.a}">${t.v}</div><div class="s">${t.s}</div></div></div>`).join("");
   const cols = [["open", "Open", "#F59E0B"], ["in_progress", "In progress", "#22D3EE"], ["done", "Done / cancelled", "#22C55E"]];
@@ -321,7 +321,7 @@ async function renderEval() {
   $("#faultTable").innerHTML = `<thead><tr><th>Fault</th><th class="num">Vib.</th><th class="num">Acou.</th><th class="num">Visual</th><th class="num">Fused</th></tr></thead><tbody>` +
     Object.entries(r.test_recall_by_fault).map(([f, v]) => `<tr><td>${f}</td>${["vibration", "acoustic", "visual", "fused"].map((k) => `<td class="num" style="${k === "fused" ? "color:#22D3EE;font-weight:600" : v[k] < 0.5 ? "color:#4B5A75" : ""}">${Math.round(v[k] * 100)}%</td>`).join("")}</tr>`).join("") + "</tbody>";
   const W = 760, H = 210, bw = W / rows.length;
-  $("#evalBars").innerHTML = `<defs><linearGradient id="eb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>` + rows.map(([k, v], i) => {
+  $("#evalBars").innerHTML = `<defs><linearGradient id="eb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#3B82F6"/></linearGradient></defs>` + rows.map(([k, v], i) => {
     const h = v.pr_auc * (H - 50), c = k === best ? "url(#eb)" : k.startsWith("fusion") ? "#14B8A6" : "#3A4762";
     return `<rect x="${i * bw + 16}" y="${H - 28 - h}" width="${bw - 32}" height="${h}" rx="6" fill="${c}"/><text x="${i * bw + bw / 2}" y="${H - 34 - h}" fill="#fff" font-size="13" font-family="JB Mono, monospace" text-anchor="middle">${v.pr_auc.toFixed(2)}</text><text x="${i * bw + bw / 2}" y="${H - 10}" fill="#B6C2D6" font-size="12" text-anchor="middle">${k}</text>`;
   }).join("");

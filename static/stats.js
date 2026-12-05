@@ -2,8 +2,8 @@
 import { mountMachine } from "/static/machine3d.js";
 
 const C = { cyan: "#22D3EE", teal: "#14B8A6", tgt: "#CBD5E1", good: "#22C55E", bad: "#F43F5E", warn: "#F59E0B",
-  orange: "#F97316", violet: "#A78BFA", muted: "#7A88A3", grid: "rgba(94,162,255,.14)", slate: "#475569" };
-const SHIFT_COL = { A: "#22D3EE", B: "#A78BFA", C: "#F472B6" };
+  orange: "#F97316", violet: "#60A5FA", muted: "#7A88A3", grid: "rgba(94,162,255,.14)", slate: "#475569" };
+const SHIFT_COL = { A: "#22D3EE", B: "#60A5FA", C: "#F472B6" };
 const STATUSES = ["Running", "Idle", "Maintenance", "Breakdown", "Offline"];
 const KPI_LABEL = { total_production: "Total production", target_achievement: "Target achievement", oee: "OEE",
   efficiency: "Production efficiency", utilization: "Machine utilization", defect_rate: "Defect rate",

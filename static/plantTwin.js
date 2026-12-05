@@ -1,7 +1,7 @@
 // Digital-twin plant floor: all machines in one illustrative 3D scene, live status, click to select.
 import * as THREE from "three";
 import { OrbitControls } from "/static/vendor/OrbitControls.js";
-import { buildMachine, STATUS_HEX, webglAvailable } from "/static/machine3d.js";
+import { buildMachine, STATUS_HEX, webglAvailable, studioEnv } from "/static/machine3d.js";
 
 const LAYOUT = { // x, z on the floor (metres-ish), line zones
   M1: [-5.2, -2.6], M2: [0, -2.6], M3: [5.2, -2.6],
@@ -9,8 +9,8 @@ const LAYOUT = { // x, z on the floor (metres-ish), line zones
 };
 const ZONES = [
   { name: "LINE A", z: -2.6, x0: -7.6, x1: 2.6, color: 0x22d3ee },
-  { name: "LINE B", z: -2.6, x0: 2.6, x1: 7.6, color: 0x8b5cf6 },
-  { name: "LINE B", z: 2.9, x0: -7.6, x1: -2.6, color: 0x8b5cf6 },
+  { name: "LINE B", z: -2.6, x0: 2.6, x1: 7.6, color: 0x3b82f6 },
+  { name: "LINE B", z: 2.9, x0: -7.6, x1: -2.6, color: 0x3b82f6 },
   { name: "UTILITIES", z: 2.9, x0: -2.6, x1: 7.6, color: 0x64748b },
 ];
 
@@ -23,21 +23,26 @@ export function mountTwin(el, { onSelect } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   renderer.setSize(W(), H());
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   el.appendChild(renderer.domElement);
   const labels = document.createElement("div"); labels.className = "twin-labels"; el.appendChild(labels);
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x05080f, 22, 40);
+  scene.environment = studioEnv(renderer);
   const camera = new THREE.PerspectiveCamera(34, W() / H(), 0.1, 200);
   const fit = () => { const k = Math.max(1, 1.75 / (W() / H())); camera.position.set(0, 13.5 * k, 15.5 * k); };
   fit();
-  scene.add(new THREE.HemisphereLight(0xbfe6ff, 0x05080f, 1.0));
-  const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(6, 12, 8); scene.add(key);
+  scene.add(new THREE.HemisphereLight(0xbfe6ff, 0x05080f, 0.55));
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(6, 12, 8);
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.03;
+  Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 40 });
+  scene.add(key);
   const rim = new THREE.DirectionalLight(0x22d3ee, 0.5); rim.position.set(-8, 5, -6); scene.add(rim);
 
   // floor + grid + zones
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 12), new THREE.MeshStandardMaterial({ color: 0x0b1324, roughness: 0.95 }));
-  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const grid = new THREE.GridHelper(18, 36, 0x16304a, 0x10203a); grid.position.y = 0.002; scene.add(grid);
   ZONES.forEach((z) => {
     const pts = [[z.x0 + 0.15, z.z - 2.1], [z.x1 - 0.15, z.z - 2.1], [z.x1 - 0.15, z.z + 2.1], [z.x0 + 0.15, z.z + 2.1], [z.x0 + 0.15, z.z - 2.1]]
@@ -149,6 +154,7 @@ export function mountTwin(el, { onSelect } = {}) {
           u.hl = m.injected && u.m.parts[m.injected] ? u.m.parts[m.injected] : [];
         }
         const col = STATUS_HEX[m.status] ?? 0x14b8a6;
+        if (u.m.status) u.m.status(op === "Breakdown" ? "Critical" : m.status);
         u.ring.material.color.setHex(col); u.pad.material.color.setHex(col);
         u.lab.querySelector(".n").textContent = m.name;
         u.lab.querySelector(".h").textContent = Math.round(m.health);
