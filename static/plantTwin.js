@@ -8,10 +8,10 @@ const LAYOUT = { // x, z on the floor (metres-ish), line zones
   M5: [-5.2, 2.9], M4: [0, 2.9], M6: [5.2, 2.9],
 };
 const ZONES = [
-  { name: "LINE A", z: -2.6, x0: -7.6, x1: 2.6, color: 0x22d3ee },
-  { name: "LINE B", z: -2.6, x0: 2.6, x1: 7.6, color: 0x3b82f6 },
-  { name: "LINE B", z: 2.9, x0: -7.6, x1: -2.6, color: 0x3b82f6 },
-  { name: "UTILITIES", z: 2.9, x0: -2.6, x1: 7.6, color: 0x64748b },
+  { name: "LINE A", z: -2.6, x0: -7.6, x1: 2.6, color: 0xc9f24a },
+  { name: "LINE B", z: -2.6, x0: 2.6, x1: 7.6, color: 0xf9dc4a },
+  { name: "LINE B", z: 2.9, x0: -7.6, x1: -2.6, color: 0xf9dc4a },
+  { name: "UTILITIES", z: 2.9, x0: -2.6, x1: 7.6, color: 0x8a8a84 },
 ];
 
 export function mountTwin(el, { onSelect } = {}) {
@@ -28,22 +28,22 @@ export function mountTwin(el, { onSelect } = {}) {
   const labels = document.createElement("div"); labels.className = "twin-labels"; el.appendChild(labels);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x05080f, 22, 40);
+  scene.fog = new THREE.Fog(0x0a0a0a, 22, 40);
   scene.environment = studioEnv(renderer);
   const camera = new THREE.PerspectiveCamera(34, W() / H(), 0.1, 200);
   const fit = () => { const k = Math.max(1, 1.75 / (W() / H())); camera.position.set(0, 13.5 * k, 15.5 * k); };
   fit();
-  scene.add(new THREE.HemisphereLight(0xbfe6ff, 0x05080f, 0.55));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x0a0a0a, 0.6));
   const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(6, 12, 8);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.03;
   Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 40 });
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x22d3ee, 0.5); rim.position.set(-8, 5, -6); scene.add(rim);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.45); rim.position.set(-8, 5, -6); scene.add(rim);
 
   // floor + grid + zones
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 12), new THREE.MeshStandardMaterial({ color: 0x0b1324, roughness: 0.95 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 12), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const grid = new THREE.GridHelper(18, 36, 0x16304a, 0x10203a); grid.position.y = 0.002; scene.add(grid);
+  const grid = new THREE.GridHelper(18, 36, 0x2a2a2a, 0x1a1a1a); grid.position.y = 0.002; scene.add(grid);
   ZONES.forEach((z) => {
     const pts = [[z.x0 + 0.15, z.z - 2.1], [z.x1 - 0.15, z.z - 2.1], [z.x1 - 0.15, z.z + 2.1], [z.x0 + 0.15, z.z + 2.1], [z.x0 + 0.15, z.z - 2.1]]
       .map(([x, zz]) => new THREE.Vector3(x, 0.01, zz));

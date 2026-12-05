@@ -6,6 +6,9 @@
 <title>FactoryPulse AI</title>
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/static/stats.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="/static/theme.css">
 <script type="importmap">{"imports": {"three": "/static/vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -30,7 +33,7 @@
 
 <aside class="rail">
   <div class="logo" title="FactoryPulse AI">
-    <svg viewBox="0 0 40 40" width="34" height="34"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#3B82F6"/></linearGradient></defs><rect x="2" y="2" width="36" height="36" rx="10" fill="none" stroke="url(#lg)" stroke-width="2"/><polyline points="8,21 14,21 17,13 22,28 25,18 27,21 32,21" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <svg viewBox="0 0 40 40" width="34" height="34"><rect x="2" y="2" width="36" height="36" fill="none" stroke="#fff" stroke-width="2"/><polyline points="8,21 14,21 17,13 22,28 25,18 27,21 32,21" fill="none" stroke="#C9F24A" stroke-width="2.6" stroke-linejoin="miter" stroke-linecap="square"/></svg>
   </div>
   <nav class="nav">
     <button class="tab active" data-view="plant" title="Operations"><svg><use href="#i-grid"/></svg><span>Operations</span></button>
@@ -65,7 +68,7 @@
       <div class="panel hud grow twin-panel">
         <div class="ph">
           <div><span class="eyebrow">DIGITAL TWIN</span><h2>Plant floor</h2></div>
-          <div class="legend-s"><span><i style="background:#14B8A6"></i>Healthy</span><span><i style="background:#F59E0B"></i>Watch</span><span><i style="background:#F97316"></i>Warning</span><span><i style="background:#F43F5E"></i>Critical</span><span class="muted">Illustrative 3D · click a machine · drag to orbit</span></div>
+          <div class="legend-s"><span><i style="background:var(--teal)"></i>Healthy</span><span><i style="background:var(--amber)"></i>Watch</span><span><i style="background:var(--orange)"></i>Warning</span><span><i style="background:var(--red)"></i>Critical</span><span class="muted">Illustrative 3D · click a machine · drag to orbit</span></div>
         </div>
         <div id="twin" class="twin"></div>
       </div>
@@ -107,7 +110,7 @@
       </div>
       <div class="dgrid">
         <div class="card span2t">
-          <div class="ct">Health trend <span class="legend"><i style="background:#fff"></i>Health <i class="m-v"></i>Vibration <i class="m-a"></i>Acoustic <i class="m-i"></i>Visual</span></div>
+          <div class="ct">Health trend <span class="legend"><i style="background:#0A0A0A;height:3px"></i>Health <i class="m-v"></i>Vibration <i class="m-a"></i>Acoustic <i class="m-i"></i>Visual</span></div>
           <svg id="trend" class="chart tall" viewBox="0 0 760 300" preserveAspectRatio="none"></svg>
         </div>
         <div class="card m3dcard">
@@ -186,6 +189,7 @@
 
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="tip" class="tip" hidden></div>
+<script src="/static/zoom.js"></script>
 <script src="/static/app.js"></script>
 <script type="module" src="/static/plant3d.js"></script>
 <script type="module" src="/static/stats.js"></script>

@@ -1,9 +1,9 @@
 // Factory Statistics view. Data: /api/stats, /api/stats/records, /api/stats/meta (see fp/production.py).
 import { mountMachine } from "/static/machine3d.js";
 
-const C = { cyan: "#22D3EE", teal: "#14B8A6", tgt: "#CBD5E1", good: "#22C55E", bad: "#F43F5E", warn: "#F59E0B",
-  orange: "#F97316", violet: "#60A5FA", muted: "#7A88A3", grid: "rgba(94,162,255,.14)", slate: "#475569" };
-const SHIFT_COL = { A: "#22D3EE", B: "#60A5FA", C: "#F472B6" };
+const C = { cyan: "#0A0A0A", teal: "#5E8A00", tgt: "#8DBF1F", good: "#15803D", bad: "#D7263D", warn: "#C27C00",
+  orange: "#E5590F", violet: "#5E8A00", muted: "#8A8A84", grid: "#E4E4E0", slate: "#BDBDB6" };
+const SHIFT_COL = { A: "#0A0A0A", B: "#8DBF1F", C: "#BDBDB6" };
 const STATUSES = ["Running", "Idle", "Maintenance", "Breakdown", "Offline"];
 const KPI_LABEL = { total_production: "Total production", target_achievement: "Target achievement", oee: "OEE",
   efficiency: "Production efficiency", utilization: "Machine utilization", defect_rate: "Defect rate",
@@ -107,6 +107,15 @@ function combo(el, rows, o) {
     g += `<rect class="hov" x="${x}" y="${T}" width="${step}" height="${ih}" fill="transparent" data-tip="${esc(`<b>${esc(r.long || r.label)}</b>${body}`)}"/>`;
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.aria || "chart")}">${g}</svg>`;
+  if (window.FPZoom) FPZoom.set(el, () => ({
+    kind: "bar", stack: !!o.stack, title: o.zoomTitle, y: { label: o.yLabel, min: o.yMin },
+    x: { label: o.xLabel || "Period", values: rows.map((r) => r.long || r.label) },
+    series: [
+      ...bars.map((b) => ({ name: b.label, type: "bar", color: typeof b.color === "function" ? (i) => b.color(rows[i]) : b.color, legend: C.cyan, values: rows.map((r) => r[b.key] ?? null), fmt: b.tfmt || fmt })),
+      ...lines.map((l) => ({ name: l.label, color: l.color, dash: l.dash, width: (l.width || 2) + 0.4, values: rows.map((r) => r[l.key] ?? null), fmt: l.tfmt || fmt })),
+    ],
+    note: o.ref != null ? `Dashed line: ${o.refLabel || "reference"} (${fmt(o.ref)}).` : "",
+  }));
 }
 
 /** Horizontal bars. items: [{label, sub, segs:[{v, color, name}], note}] */
@@ -119,16 +128,23 @@ function hbars(el, items, o = {}) {
   let g = "";
   items.forEach((it, i) => {
     const yy = i * rowH + 2, total = it.segs.reduce((s, x) => s + (x.v || 0), 0);
-    g += `<text x="0" y="${yy + rowH / 2 + 4}" fill="${it.hl ? "#fff" : "#CBD5E1"}" font-size="12" ${it.hl ? 'font-weight="700"' : ""}>${esc(it.label.length > 17 ? it.label.slice(0, 16) + "…" : it.label)}</text>`;
-    g += `<rect x="${lw}" y="${yy + 6}" width="${iw}" height="${rowH - 12}" fill="#0D1628" rx="3"/>`;
+    g += `<text x="0" y="${yy + rowH / 2 + 4}" fill="${it.hl ? "#0A0A0A" : "#555550"}" font-size="12" ${it.hl ? 'font-weight="700"' : ""}>${esc(it.label.length > 17 ? it.label.slice(0, 16) + "…" : it.label)}</text>`;
+    g += `<rect x="${lw}" y="${yy + 6}" width="${iw}" height="${rowH - 12}" fill="#F1F1EE" rx="0"/>`;
     let acc = 0;
-    it.segs.forEach((s) => { const w = (Math.max(0, s.v || 0) / max) * iw; g += `<rect x="${lw + acc}" y="${yy + 6}" width="${w}" height="${rowH - 12}" fill="${s.color}" rx="3"/>`; acc += w; });
+    it.segs.forEach((s) => { const w = (Math.max(0, s.v || 0) / max) * iw; g += `<rect x="${lw + acc}" y="${yy + 6}" width="${w}" height="${rowH - 12}" fill="${s.color}" rx="0"/>`; acc += w; });
     if (o.marker != null) { const mx = lw + (o.marker / max) * iw; g += `<line x1="${mx}" x2="${mx}" y1="${yy + 3}" y2="${yy + rowH - 3}" stroke="${C.tgt}" stroke-width="1.5"/>`; }
-    g += `<text x="${W}" y="${yy + rowH / 2 + 4}" fill="#fff" font-size="12" text-anchor="end" font-weight="600">${(o.vfmt || fmt)(total, it)}</text>`;
+    g += `<text x="${W}" y="${yy + rowH / 2 + 4}" fill="#0A0A0A" font-size="12" text-anchor="end" font-weight="600">${(o.vfmt || fmt)(total, it)}</text>`;
     const body = it.segs.map((s) => tipRow(s.color, s.name, fmt(s.v))).join("") + (it.note ? `<div style="margin-top:4px">${it.note}</div>` : "");
     g += `<rect x="0" y="${yy}" width="${W}" height="${rowH}" fill="transparent" data-tip="${esc(`<b>${esc(it.label)}</b>${body}`)}" ${it.click ? `data-click="${esc(it.click)}" style="cursor:pointer"` : ""}/>`;
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img">${g}</svg>`;
+  if (window.FPZoom) FPZoom.set(el, () => {
+    const names = [...new Set(items.flatMap((it) => it.segs.map((x) => x.name)))];
+    return { kind: "hbar", title: o.zoomTitle, x: { label: o.xLabel || "Item", values: items.map((it) => it.label) },
+      series: names.map((nm) => ({ name: nm, color: (i) => (items[i].segs.find((x) => x.name === nm) || {}).color || C.slate,
+        legend: (items.flatMap((it) => it.segs).find((x) => x.name === nm) || {}).color, values: items.map((it) => { const sg = it.segs.find((x) => x.name === nm); return sg ? sg.v : null; }), fmt })),
+      note: o.marker != null ? `Target marker at ${fmt(o.marker)}.` : "" };
+  });
   el.querySelectorAll("[data-click]").forEach((r) => r.addEventListener("click", () => openDrawer(r.dataset.click)));
 }
 
@@ -377,7 +393,7 @@ function render() {
     extraTip: (r) => tipRow("transparent", "Defective units", n(r.defective)) });
   const catTotal = q.categories.reduce((s, c) => s + c.count, 0);
   let cum = 0;
-  hbars($("#cDefCat"), q.categories.map((c, i) => { cum += c.count; return { label: c.name, hl: i === 0, segs: [{ v: c.count, color: i === 0 ? C.orange : "#C2410C", name: "Defects" }],
+  hbars($("#cDefCat"), q.categories.map((c, i) => { cum += c.count; return { label: c.name, hl: i === 0, segs: [{ v: c.count, color: i === 0 ? C.orange : "#F4A37A", name: "Defects" }],
     note: `${(c.count / catTotal * 100).toFixed(1)}% of defects · cumulative ${(cum / catTotal * 100).toFixed(0)}%` }; }),
   { vfmt: (v) => `${n(v)} · ${(v / catTotal * 100).toFixed(0)}%`, valueW: 90 });
   const qs = Object.entries(q.by_shift).filter(([, v]) => v != null);

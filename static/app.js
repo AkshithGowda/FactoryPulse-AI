@@ -1,10 +1,10 @@
 // FactoryPulse AI · operations console (live monitor, alerts, work orders, model page)
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const COL = { vibration: "#22D3EE", acoustic: "#60A5FA", visual: "#F472B6" };
+const COL = { vibration: "#6B6B66", acoustic: "#5E8A00", visual: "#D4A900" };
 const LABEL = { vibration: "Vibration", acoustic: "Acoustic", visual: "Visual" };
-const STATUS_COL = { Healthy: "#14B8A6", Watch: "#F59E0B", Warning: "#F97316", Critical: "#F43F5E" };
-const KIND_COL = { alert: "#F97316", escalated: "#F43F5E", acknowledged: "#22D3EE", resolved: "#22C55E", work_order: "#3B82F6", repair: "#22C55E", demo: "#F59E0B" };
+const STATUS_COL = { Healthy: "#15803D", Watch: "#C27C00", Warning: "#E5590F", Critical: "#D7263D" };
+const KIND_COL = { alert: "#E5590F", escalated: "#D7263D", acknowledged: "#0A0A0A", resolved: "#15803D", work_order: "#5E8A00", repair: "#15803D", demo: "#C27C00" };
 const VIEW_TITLE = { plant: "Operations", wo: "Work orders", stats: "Factory statistics", model: "Model validation" };
 const qs = new URLSearchParams(location.search);
 
@@ -41,10 +41,10 @@ function gauge(v, size = 56, stroke = 5, col) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, pct = Math.max(0, Math.min(100, v)) / 100;
   col = col || healthCol(v);
   return `<svg class="gauge" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Health ${Math.round(v)}">
-    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(94,162,255,.12)" stroke-width="${stroke}"/>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#EDEDE9" stroke-width="${stroke}"/>
     <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-linecap="round"
-      stroke-dasharray="${(c * pct).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})" style="filter:drop-shadow(0 0 4px ${col})"/>
-    <text x="50%" y="50%" dy=".35em" text-anchor="middle" fill="#fff" font-family="JB Mono, monospace" font-weight="600" font-size="${size * 0.3}">${Math.round(v)}</text></svg>`;
+      stroke-dasharray="${(c * pct).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>
+    <text x="50%" y="50%" dy=".35em" text-anchor="middle" fill="#0A0A0A" font-family="Space Grotesk, sans-serif" font-weight="400" font-size="${size * 0.3}">${Math.round(v)}</text></svg>`;
 }
 function path(vals, w, h, lo, hi, pad = 4) {
   if (!vals.length) return "";
@@ -96,11 +96,11 @@ function renderKpis() {
     { l: "Healthy", v: c("Healthy"), s: "within normal pattern", a: STATUS_COL.Healthy },
     { l: "At risk", v: c("Watch") + c("Warning"), s: `${c("Watch")} watch · ${c("Warning")} warning`, a: STATUS_COL.Warning },
     { l: "Critical", v: c("Critical"), s: c("Critical") ? "action required" : "none", a: STATUS_COL.Critical },
-    { l: "Open alerts", v: openA, s: `${S.alerts.filter((a) => a.escalated && a.state !== "resolved").length} escalated`, a: "#22D3EE", click: "alerts" },
-    { l: "Open work orders", v: openW, s: `${p1} urgent (P1)`, a: "#3B82F6", click: "wo" },
+    { l: "Open alerts", v: openA, s: `${S.alerts.filter((a) => a.escalated && a.state !== "resolved").length} escalated`, a: "#0A0A0A", click: "alerts" },
+    { l: "Open work orders", v: openW, s: `${p1} urgent (P1)`, a: "#5E8A00", click: "wo" },
   ];
   $("#kpis").innerHTML = tiles.map((t) => `<div class="tile ${t.click ? "clickable" : ""}" style="--accent:${t.a}" ${t.click ? `data-go="${t.click}" tabindex="0" role="button"` : ""}>
-    ${t.g || ""}<div><div class="l">${t.l}</div><div class="v" style="color:${t.g ? "#fff" : t.a}">${t.v}</div><div class="s">${t.s}</div></div></div>`).join("");
+    ${t.g || ""}<div><div class="l">${t.l}</div><div class="v" style="color:${t.g ? "#0A0A0A" : t.a}">${t.v}</div><div class="s">${t.s}</div></div></div>`).join("");
   $$("#kpis [data-go]").forEach((el) => el.onclick = () => (el.dataset.go === "wo" ? setView("wo") : toAlerts()));
   $("#bellCount").textContent = openA; $("#bellBtn").classList.toggle("hot", openA > 0);
   const wb = $("#woBadge"); wb.hidden = !p1; wb.textContent = p1;
@@ -151,8 +151,8 @@ $$("#alertFilter button").forEach((b) => b.onclick = () => { S.alertFilter = b.d
 async function renderActivity() {
   try {
     const ev = await api("/api/events?limit=40");
-    $("#activity").innerHTML = ev.length ? ev.map((e) => `<li style="--k:${KIND_COL[e.kind] || "#7A88A3"}"><time>${hhmm(e.ts)} · ${e.kind.replace("_", " ").toUpperCase()}</time>${esc(e.text)}</li>`).join("")
-      : `<li style="--k:#14B8A6"><time>${hhmm(Date.now() / 1000)}</time>Monitoring started. Events will appear here.</li>`;
+    $("#activity").innerHTML = ev.length ? ev.map((e) => `<li style="--k:${KIND_COL[e.kind] || "#8A8A84"}"><time>${hhmm(e.ts)} · ${e.kind.replace("_", " ").toUpperCase()}</time>${esc(e.text)}</li>`).join("")
+      : `<li style="--k:#15803D"><time>${hhmm(Date.now() / 1000)}</time>Monitoring started. Events will appear here.</li>`;
   } catch { /* keep last */ }
 }
 
@@ -160,30 +160,30 @@ async function renderActivity() {
 function renderTrend(h) {
   const W = 760, H = 300, svg = $("#trend");
   const y = (v) => 14 + (1 - v / 100) * (H - 20);
-  const bands = [[85, 100, "#14B8A6"], [60, 85, "#F59E0B"], [35, 60, "#F97316"], [0, 35, "#F43F5E"]]
+  const bands = [[85, 100, "#15803D"], [60, 85, "#C27C00"], [35, 60, "#E5590F"], [0, 35, "#D7263D"]]
     .map(([a, b, c]) => `<rect x="0" y="${y(b)}" width="${W}" height="${y(a) - y(b)}" fill="${c}" opacity=".06"/>`).join("");
-  const grid = [0, 35, 60, 85, 100].map((v) => `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(94,162,255,.14)" stroke-dasharray="3 4"/><text x="4" y="${y(v) - 3}" fill="#7A88A3" font-size="10">${v}</text>`).join("");
+  const grid = [0, 35, 60, 85, 100].map((v) => `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#E4E4E0" stroke-dasharray="3 4"/><text x="4" y="${y(v) - 3}" fill="#8A8A84" font-size="10">${v}</text>`).join("");
   const lines = ["vibration", "acoustic", "visual"].map((k) => `<path d="${path(h.map((p) => p[k] * 100), W, H - 6, 0, 100, 14)}" fill="none" stroke="${COL[k]}" stroke-width="1.2" opacity=".7"/>`).join("");
   const hp = path(h.map((p) => p.health), W, H - 6, 0, 100, 14);
-  svg.innerHTML = `<defs><linearGradient id="hg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#22D3EE" stop-opacity=".2"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></linearGradient></defs>` +
-    bands + grid + lines + `<path d="${hp}L${W},${H}L0,${H}Z" fill="url(#hg)"/><path d="${hp}" fill="none" stroke="#fff" stroke-width="2.4" style="filter:drop-shadow(0 0 4px rgba(34,211,238,.8))"/>`;
+  svg.innerHTML = `<defs><linearGradient id="hg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#C9F24A" stop-opacity=".55"/><stop offset="1" stop-color="#F9DC4A" stop-opacity="0"/></linearGradient></defs>` +
+    bands + grid + lines + `<path d="${hp}L${W},${H}L0,${H}Z" fill="url(#hg)"/><path d="${hp}" fill="none" stroke="#0A0A0A" stroke-width="2.4"/>`;
 }
 function renderWave(v) {
   const m = Math.max(3, ...v.map(Math.abs));
-  $("#wave").innerHTML = `<line x1="0" x2="400" y1="65" y2="65" stroke="rgba(94,162,255,.18)"/><path d="${path(v, 400, 130, -m, m, 6)}" fill="none" stroke="${COL.vibration}" stroke-width="1.2" style="filter:drop-shadow(0 0 3px rgba(34,211,238,.6))"/>`;
+  $("#wave").innerHTML = `<line x1="0" x2="400" y1="65" y2="65" stroke="#E4E4E0"/><path d="${path(v, 400, 130, -m, m, 6)}" fill="none" stroke="${COL.vibration}" stroke-width="1.2"/>`;
 }
 function renderVSpec(s, shaft) {
   const W = 400, H = 130, n = s.length, top = Math.max(1.2, ...s), fx = (f) => (f / 1000) * W;
-  const marks = [[shaft, "1x"], [2 * shaft, "2x"], [3.58 * shaft, "BPFO"]].map(([f, l]) => `<line x1="${fx(f)}" x2="${fx(f)}" y1="14" y2="${H}" stroke="#7A88A3" stroke-dasharray="2 3"/><text x="${fx(f) + 3}" y="12" fill="#7A88A3" font-size="10">${l}</text>`).join("");
+  const marks = [[shaft, "1x"], [2 * shaft, "2x"], [3.58 * shaft, "BPFO"]].map(([f, l]) => `<line x1="${fx(f)}" x2="${fx(f)}" y1="14" y2="${H}" stroke="#8A8A84" stroke-dasharray="2 3"/><text x="${fx(f) + 3}" y="12" fill="#8A8A84" font-size="10">${l}</text>`).join("");
   const pts = s.map((v, i) => `${(i / (n - 1)) * W},${H - 2 - (v / top) * (H - 20)}`).join(" ");
-  $("#vspec").innerHTML = marks + `<polyline points="0,${H - 2} ${pts} ${W},${H - 2}" fill="rgba(34,211,238,.16)" stroke="${COL.vibration}" stroke-width="1.2"/>` +
+  $("#vspec").innerHTML = marks + `<polyline points="0,${H - 2} ${pts} ${W},${H - 2}" fill="rgba(107,107,102,.10)" stroke="${COL.vibration}" stroke-width="1.2"/>` +
     `<line x1="${fx(400)}" x2="${fx(800)}" y1="${H - 1}" y2="${H - 1}" stroke="#F59E0B" stroke-width="3"/><text x="${fx(560)}" y="${H - 6}" fill="#F59E0B" font-size="10">bearing band</text>`;
 }
 function renderASpec(s) {
   const W = 400, H = 130, lo = Math.min(...s), hi = Math.max(...s) + 0.3;
   const pts = s.map((v, i) => `${(i / (s.length - 1)) * W},${H - 2 - ((v - lo) / (hi - lo)) * (H - 12)}`).join(" ");
-  $("#aspec").innerHTML = `<rect x="${W / 2}" y="0" width="${W / 2}" height="${H}" fill="#60A5FA" opacity=".06"/><text x="${W / 2 + 4}" y="12" fill="#7A88A3" font-size="10">&gt; 2 kHz (leak hiss)</text>` +
-    `<polyline points="0,${H - 2} ${pts} ${W},${H - 2}" fill="rgba(96,165,250,.16)" stroke="${COL.acoustic}" stroke-width="1.2"/>`;
+  $("#aspec").innerHTML = `<rect x="${W / 2}" y="0" width="${W / 2}" height="${H}" fill="#C9F24A" opacity=".18"/><text x="${W / 2 + 4}" y="12" fill="#8A8A84" font-size="10">&gt; 2 kHz (leak hiss)</text>` +
+    `<polyline points="0,${H - 2} ${pts} ${W},${H - 2}" fill="rgba(94,138,0,.12)" stroke="${COL.acoustic}" stroke-width="1.2"/>`;
 }
 function renderImage(img) {
   const ctx = $("#img").getContext("2d"), d = ctx.createImageData(64, 64);
@@ -213,6 +213,7 @@ async function renderDetail() {
   $("#dEyebrow").textContent = `${d.id} · ${d.line.toUpperCase()}`;
   $("#dSub").textContent = `Shaft ${d.shaft_hz} Hz · ${d.injected ? `demo fault: ${d.injected}` : "no simulated fault"}`;
   $("#dGauge").innerHTML = gauge(d.health, 64, 5);
+  LAST_D = d;
   renderTrend(d.history); renderWave(d.vibration_wave); renderVSpec(d.vibration_spectrum, d.shaft_hz); renderASpec(d.acoustic_spectrum); renderImage(d.image); renderWhy(d);
   renderMachineWos();
   window.dispatchEvent(new CustomEvent("fp:detail", { detail: d }));
@@ -222,6 +223,51 @@ $("#actPm").onclick = () => { const m = S.machines.find((x) => x.id === S.select
 $("#actStats").onclick = () => { const u = new URL(location); u.searchParams.set("drill", S.selected); history.replaceState(null, "", u); setView("stats", false); window.dispatchEvent(new CustomEvent("fp:drill", { detail: S.selected })); };
 $("#injectBtn").onclick = () => act(() => post(`/api/machines/${S.selected}/inject`, { fault: $("#faultSel").value, severity: 0.1, rate: 0.02 }), `Demo: ${$("#faultSel").value} fault developing on ${S.selected}`);
 $("#resetBtn").onclick = () => act(() => post(`/api/machines/${S.selected}/reset`), `${S.selected} reset to normal`);
+
+
+// ---- click-to-zoom on the detail charts (live: the panel re-reads LAST_D every second)
+let LAST_D = null;
+const tlabel = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const pct = (v) => `${v.toFixed(1)}`;
+if (window.FPZoom) {
+  FPZoom.set($("#trend"), () => LAST_D && {
+    title: `Health trend · ${LAST_D.name}`, eyebrow: `${LAST_D.id} · LIVE HEALTH`, live: true,
+    x: { label: "Time", values: LAST_D.history.map((p) => tlabel(p.t)) },
+    y: { min: 0, max: 100, label: "score (0–100)" },
+    bands: [{ from: 85, to: 100, color: "#15803D", label: "Healthy ≥ 85" }, { from: 60, to: 85, color: "#C27C00", label: "Watch 60–85" }, { from: 35, to: 60, color: "#E5590F", label: "Warning 35–60" }, { from: 0, to: 35, color: "#D7263D", label: "Critical < 35" }],
+    series: [
+      { name: "Health", color: "#0A0A0A", width: 2.6, values: LAST_D.history.map((p) => p.health), fmt: pct, fill: "rgba(201,242,74,.25)" },
+      { name: "Vibration anomaly", color: COL.vibration, values: LAST_D.history.map((p) => p.vibration * 100), fmt: pct, opacity: .85 },
+      { name: "Acoustic anomaly", color: COL.acoustic, values: LAST_D.history.map((p) => p.acoustic * 100), fmt: pct, opacity: .85 },
+      { name: "Visual anomaly", color: COL.visual, values: LAST_D.history.map((p) => p.visual * 100), fmt: pct, opacity: .85 },
+    ],
+    note: "Health = 100 − fused anomaly score (smoothed). Signal lines are each detector's anomaly score scaled to 0–100; higher means less normal.",
+  });
+  FPZoom.set($("#wave"), () => LAST_D && {
+    title: `Vibration waveform · ${LAST_D.name}`, eyebrow: `${LAST_D.id} · RAW SIGNAL`, live: true,
+    x: { label: "Time (ms)", values: LAST_D.vibration_wave.map((_, i, a) => (i / a.length * 200).toFixed(1)) },
+    y: { label: "acceleration (g)" },
+    series: [{ name: "Acceleration", color: COL.vibration, unit: "g", values: LAST_D.vibration_wave, width: 1.3 }],
+    note: "Latest 0.2 s of the accelerometer signal. Sharp spikes that repeat at a steady rate point to bearing impacts.",
+  });
+  FPZoom.set($("#vspec"), () => {
+    if (!LAST_D) return null;
+    const s = LAST_D.vibration_spectrum, n = s.length, hz = (i) => (i / (n - 1)) * 1000, sh = LAST_D.shaft_hz;
+    const near = (f) => Math.round((f / 1000) * (n - 1));
+    return { title: `Vibration spectrum · ${LAST_D.name}`, eyebrow: `${LAST_D.id} · FREQUENCY`, live: true,
+      x: { label: "Frequency (Hz)", values: s.map((_, i) => hz(i).toFixed(0)) }, y: { label: "amplitude (g)" },
+      marks: [{ i: near(sh), label: `1× ${sh} Hz` }, { i: near(2 * sh), label: "2×" }, { i: near(3.58 * sh), label: "BPFO" }],
+      series: [{ name: "Amplitude", color: COL.vibration, unit: "g", values: s, fill: "rgba(107,107,102,.12)", width: 1.4 }],
+      note: "Peaks at 1× shaft speed suggest imbalance, 2× misalignment, and BPFO (ball-pass outer race) a bearing fault. The 400–800 Hz bearing band is where early wear shows." };
+  });
+  FPZoom.set($("#aspec"), () => LAST_D && {
+    title: `Acoustic spectrum · ${LAST_D.name}`, eyebrow: `${LAST_D.id} · SOUND`, live: true,
+    x: { label: "Frequency (Hz)", values: LAST_D.acoustic_spectrum.map((_, i) => (i * 25 + 12.5).toFixed(0)) }, y: { label: "log power" },
+    marks: [{ i: 80, label: "2 kHz · leak hiss above" }],
+    series: [{ name: "Log power", color: COL.acoustic, values: LAST_D.acoustic_spectrum, fill: "rgba(94,138,0,.14)", width: 1.4 }],
+    note: "160 bands of 25 Hz each. Broadband energy above 2 kHz is typical of an air or fluid leak.",
+  });
+}
 
 // ------------------------------------------------------------------ work orders
 function woButtons(w, compact = false) {
@@ -244,14 +290,14 @@ function renderBoard() {
   const all = S.wos;
   const tiles = [
     { l: "Open", v: all.filter((w) => w.status === "open").length, a: "#F59E0B", s: "waiting to start" },
-    { l: "In progress", v: all.filter((w) => w.status === "in_progress").length, a: "#22D3EE", s: "being worked on" },
+    { l: "In progress", v: all.filter((w) => w.status === "in_progress").length, a: "#0A0A0A", s: "being worked on" },
     { l: "Urgent (P1)", v: all.filter((w) => w.priority === "P1" && live(w)).length, a: "#F43F5E", s: "open or in progress" },
     { l: "Overdue", v: all.filter((w) => w.due && w.due < today() && live(w)).length, a: "#F97316", s: "past due date" },
     { l: "Completed", v: all.filter((w) => w.status === "done").length, a: "#22C55E", s: "since server start" },
-    { l: "Technicians", v: S.team.length, a: "#3B82F6", s: "demo roster" },
+    { l: "Technicians", v: S.team.length, a: "#5E8A00", s: "demo roster" },
   ];
   $("#woKpis").innerHTML = tiles.map((t) => `<div class="tile" style="--accent:${t.a}"><div><div class="l">${t.l}</div><div class="v" style="color:${t.a}">${t.v}</div><div class="s">${t.s}</div></div></div>`).join("");
-  const cols = [["open", "Open", "#F59E0B"], ["in_progress", "In progress", "#22D3EE"], ["done", "Done / cancelled", "#22C55E"]];
+  const cols = [["open", "Open", "#C27C00"], ["in_progress", "In progress", "#0A0A0A"], ["done", "Done / cancelled", "#15803D"]];
   $("#board").innerHTML = cols.map(([st, label, k]) => {
     const items = list.filter((w) => (st === "done" ? !live(w) : w.status === st));
     return `<div class="col hud" style="--k:${k}"><header><b>${label}</b><span class="count">${items.length}</span></header><div class="stack">${items.length ? items.map((w) => `
@@ -320,12 +366,23 @@ async function renderEval() {
   $("#evalTable").innerHTML = `<thead><tr><th>Detector</th><th class="num">PR-AUC</th><th class="num">ROC-AUC</th><th class="num">Recall</th><th class="num">False alarms</th></tr></thead><tbody>` +
     rows.map(([k, v]) => `<tr class="${k === best ? "best" : ""}"><td>${k}</td><td class="num">${v.pr_auc.toFixed(3)}</td><td class="num">${v.roc_auc.toFixed(3)}</td><td class="num">${(v.recall * 100).toFixed(1)}%</td><td class="num">${(v.false_alarm_rate * 100).toFixed(2)}%</td></tr>`).join("") + "</tbody>";
   $("#faultTable").innerHTML = `<thead><tr><th>Fault</th><th class="num">Vib.</th><th class="num">Acou.</th><th class="num">Visual</th><th class="num">Fused</th></tr></thead><tbody>` +
-    Object.entries(r.test_recall_by_fault).map(([f, v]) => `<tr><td>${f}</td>${["vibration", "acoustic", "visual", "fused"].map((k) => `<td class="num" style="${k === "fused" ? "color:#22D3EE;font-weight:600" : v[k] < 0.5 ? "color:#4B5A75" : ""}">${Math.round(v[k] * 100)}%</td>`).join("")}</tr>`).join("") + "</tbody>";
+    Object.entries(r.test_recall_by_fault).map(([f, v]) => `<tr><td>${f}</td>${["vibration", "acoustic", "visual", "fused"].map((k) => `<td class="num" style="${k === "fused" ? "color:#0A0A0A;font-weight:700" : v[k] < 0.5 ? "color:#4B5A75" : ""}">${Math.round(v[k] * 100)}%</td>`).join("")}</tr>`).join("") + "</tbody>";
   const W = 760, H = 210, bw = W / rows.length;
-  $("#evalBars").innerHTML = `<defs><linearGradient id="eb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#3B82F6"/></linearGradient></defs>` + rows.map(([k, v], i) => {
-    const h = v.pr_auc * (H - 50), c = k === best ? "url(#eb)" : k.startsWith("fusion") ? "#14B8A6" : "#3A4762";
-    return `<rect x="${i * bw + 16}" y="${H - 28 - h}" width="${bw - 32}" height="${h}" rx="6" fill="${c}"/><text x="${i * bw + bw / 2}" y="${H - 34 - h}" fill="#fff" font-size="13" font-family="JB Mono, monospace" text-anchor="middle">${v.pr_auc.toFixed(2)}</text><text x="${i * bw + bw / 2}" y="${H - 10}" fill="#B6C2D6" font-size="12" text-anchor="middle">${k}</text>`;
+  $("#evalBars").innerHTML = `<defs><linearGradient id="eb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#C9F24A"/><stop offset="1" stop-color="#F9DC4A"/></linearGradient></defs>` + rows.map(([k, v], i) => {
+    const h = v.pr_auc * (H - 50), c = k === best ? "url(#eb)" : k.startsWith("fusion") ? "#0A0A0A" : "#D6D6D0";
+    return `<rect x="${i * bw + 16}" y="${H - 28 - h}" width="${bw - 32}" height="${h}" rx="0" fill="${c}"/><text x="${i * bw + bw / 2}" y="${H - 34 - h}" fill="#0A0A0A" font-size="13" font-family="JB Mono, monospace" text-anchor="middle">${v.pr_auc.toFixed(2)}</text><text x="${i * bw + bw / 2}" y="${H - 10}" fill="#B6C2D6" font-size="12" text-anchor="middle">${k}</text>`;
   }).join("");
+  if (window.FPZoom) FPZoom.set($("#evalBars"), () => ({
+    title: "Detector comparison on the held-out test set", eyebrow: "MODEL VALIDATION",
+    x: { label: "Detector", values: rows.map(([k]) => k) }, y: { min: 0, max: 100, label: "percent" },
+    series: [
+      { name: "PR-AUC", type: "bar", color: (i) => (rows[i][0] === best ? "#C9F24A" : "#0A0A0A"), legend: "#0A0A0A", values: rows.map(([, v]) => v.pr_auc * 100), fmt: (v) => (v / 100).toFixed(3) },
+      { name: "ROC-AUC", type: "bar", color: "#8DBF1F", values: rows.map(([, v]) => v.roc_auc * 100), fmt: (v) => (v / 100).toFixed(3) },
+      { name: "Recall", type: "bar", color: "#BDBDB6", values: rows.map(([, v]) => v.recall * 100), fmt: (v) => v.toFixed(1) + "%" },
+      { name: "False alarms", type: "bar", color: "#D7263D", values: rows.map(([, v]) => v.false_alarm_rate * 100), fmt: (v) => v.toFixed(2) + "%" },
+    ],
+    note: `Best detector (lime): ${best}. PR-AUC and ROC-AUC shown ×100 on the axis; exact values in the table.`,
+  }));
   renderCwru();
   $("#evalFoot").textContent = `Data: ${r.data}. Fault severity ${r.fault_severity_range.join("–")}. Detectors trained on normal data only; fusion rule picked on validation PR-AUC; the test set was never used for training or tuning.`;
 }
